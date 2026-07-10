@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>뉴스 진위 판별 스와이프 게임</title>
+    <style>
+        :root {
+            --primary: #4a90e2;
+            --success: #2ec4b6;
+            --danger: #e71d36;
+            --background: #f7f9fc;
+            --card-bg: #ffffff;
+            --text: #333333;
+        }
+
+        body {
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+            background-color: var(--background);
+            color: var(--text);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .game-container {
+            width: 100%;
+            max-width: 480px;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .progress-bar {
+            text-align: right;
+            font-size: 0.95rem;
+            color: #777;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        /* 카드 스타일 */
+        .card {
+            background-color: var(--card-bg);
+            border-radius: 24px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+            padding: 24px;
+            text-align: center;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            border: 4px solid transparent;
+            margin-bottom: 25px;
+        }
+
+        .card.correct {
+            border-color: var(--success);
+            background-color: #f0fdfa;
+        }
+
+        .card.incorrect {
+            border-color: var(--danger);
+            background-color: #fff5f5;
+        }
+
+        .image-container {
+            width: 100%;
+            border-radius: 16px;
+            overflow: hidden;
+            margin-bottom: 20px;
+            background-color: #eee;
+            display: none;
+        }
+
+        .image-container img {
+            width: 100%;
+            height: auto;
+            display: block;
+            object-fit: cover;
+        }
+
+        .headline {
+            font-size: 1.35rem;
+            font-weight: 700;
+            line-height: 1.5;
+            margin: 10px 0;
+            word-break: keep-all;
+        }
+
+        /* 판별 이유 상자 */
+        .reason-box {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 12px;
+            background-color: rgba(0, 0, 0, 0.04);
+            font-size: 0.95rem;
+            line-height: 1.5;
+            color: #555;
+            display: none;
+            word-break: keep-all;
+            text-align: left;
+        }
+
+        .reason-box.show {
+            display: block;
+            animation: fadeIn 0.4s ease;
+        }
+
+        /* 버튼 스타일 */
+        .btn-group {
+            display: flex;
+            gap: 16px;
+        }
+
+        .btn {
+            flex: 1;
+            border: none;
+            padding: 18px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            border-radius: 16px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+
+        .btn:active {
+            transform: scale(0.96);
+        }
+
+        .btn-real {
+            background-color: var(--primary);
+            color: white;
+        }
+
+        .btn-fake {
+            background-color: #ff6b6b;
+            color: white;
+        }
+
+        .btn-next {
+            background-color: #222222;
+            color: white;
+            width: 100%;
+            display: none;
+        }
+
+        /* 결과 화면 */
+        .result-screen {
+            display: none;
+            text-align: center;
+            background-color: var(--card-bg);
+            padding: 45px 30px;
+            border-radius: 24px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+        }
+
+        .result-title {
+            font-size: 2rem;
+            font-weight: 800;
+            margin-bottom: 15px;
+        }
+
+        .score-display {
+            font-size: 3.5rem;
+            font-weight: 800;
+            color: var(--primary);
+            margin-bottom: 30px;
+        }
+
+        .btn-restart {
+            background-color: #222;
+            color: white;
+            padding: 14px 32px;
+            font-size: 1rem;
+            font-weight: 600;
+            border-radius: 12px;
+            border: none;
+            cursor: pointer;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <div id="game-screen">
+            <div class="progress-bar" id="progress">1 / 3</div>
+            
+            <div class="card" id="card">
+                <div class="image-container" id="image-container"></div>
+                <div class="headline" id="headline"></div>
+                <div class="reason-box" id="reason-box"></div>
+            </div>
+
+            <div class="btn-group" id="action-buttons">
+                <button class="btn btn-real" onclick="handleAnswer(false)">진짜</button>
+                <button class="btn btn-fake" onclick="handleAnswer(true)">가짜</button>
+            </div>
+            
+            <button class="btn btn-next" id="next-btn" onclick="nextCard()">다음 뉴스 보기 ➔</button>
+        </div>
+
+        <div class="result-screen" id="result-screen">
+            <div class="result-title">🎯 테스트 종료!</div>
+            <div class="score-display" id="score-text">0 / 3</div>
+            <button class="btn-restart" onclick="restartGame()">다시 처음부터 하기</button>
+        </div>
+    </div>
+
+    <script>
+        // 제공된 JSON 데이터 정의
+        const dataset = [
+            {
+                "headline": "변요한.. 공개연애 이틀만에 도박 연루..",
+                "isFake": false,
+                "reason": "영화 '타짜: 벨제븽의 노래'에 캐스팅되어 촬영 중이라는 소식이 자극적인 헤드라인으로 왜곡된 진짜 뉴스입니다.",
+                "image": "haha.jpeg"
+            },
+            {
+                "headline": "속보! 급 개정된 공휴일, 다음주 월 화 수 공휴일 확정..",
+                "isFake": true,
+                "reason": "아나운서 앞 책상 위에 생뚱맞게 마우스가 배치되어 있는 등, 조작 및 합성의 흔적이 다분한 가짜 뉴스 화면입니다.",
+                "image": "ggg.png"
+            },
+            {
+                "headline": "김종국, 결혼 발표 24일만에 결별소식.. 각자의 길",
+                "isFake": false,
+                "reason": "이성과의 이별이 아닌, 기존 소속사와의 계약이 만료되어 각자의 길을 걷게 되었다는 일종의 낚시성 진짜 뉴스 기사 헤드라인입니다.",
+                "image": "hhh.png"
+            }
+        ];
+
+        let currentIndex = 0;
+        let score = 0;
+
+        const cardEl = document.getElementById('card');
+        const imgContainerEl = document.getElementById('image-container');
+        const headlineEl = document.getElementById('headline');
+        const reasonBoxEl = document.getElementById('reason-box');
+        const actionBtnsEl = document.getElementById('action-buttons');
+        const nextBtnEl = document.getElementById('next-btn');
+        const progressEl = document.getElementById('progress');
+        
+        const gameScreenEl = document.getElementById('game-screen');
+        const resultScreenEl = document.getElementById('result-screen');
+        const scoreTextEl = document.getElementById('score-text');
+
+        // 게임 초기화 및 카드 렌더링
+        function loadCard() {
+            const data = dataset[currentIndex];
+            
+            // 상태 초기화
+            cardEl.className = 'card';
+            reasonBoxEl.className = 'reason-box';
+            reasonBoxEl.innerText = '';
+            actionBtnsEl.style.display = 'flex';
+            nextBtnEl.style.display = 'none';
+            
+            // 진행도 갱신
+            progressEl.innerText = `${currentIndex + 1} / ${dataset.length}`;
+
+            // 이미지 처리 조건문
+            if (data.image) {
+                imgContainerEl.innerHTML = `<img src="${data.image}" alt="News Image">`;
+                imgContainerEl.style.display = 'block';
+            } else {
+                imgContainerEl.innerHTML = '';
+                imgContainerEl.style.display = 'none';
+            }
+
+            // 헤드라인 삽입
+            headlineEl.innerText = data.headline;
+        }
+
+        // 정답 판별 함수 (진짜=false, 가짜=true 받아옴)
+        function handleAnswer(userChoice) {
+            const data = dataset[currentIndex];
+            const isCorrect = (userChoice === data.isFake);
+
+            if (isCorrect) {
+                cardEl.classList.add('correct');
+                score++;
+            } else {
+                cardEl.classList.add('incorrect');
+            }
+
+            // 판별 이유 보여주기
+            reasonBoxEl.innerText = `📢 판별 이유: ${data.reason}`;
+            reasonBoxEl.classList.add('show');
+
+            // 버튼 교체
+            actionBtnsEl.style.display = 'none';
+            nextBtnEl.style.display = 'block';
+        }
+
+        // 다음 카드로 이동 혹은 결과 노출
+        function nextCard() {
+            currentIndex++;
+            if (currentIndex < dataset.length) {
+                loadCard();
+            } else {
+                showResult();
+            }
+        }
+
+        // 결과 화면 표시
+        function showResult() {
+            gameScreenEl.style.display = 'none';
+            resultScreenEl.style.display = 'block';
+            scoreTextEl.innerText = `${score} / ${dataset.length} 개 획득!`;
+        }
+
+        // 재시작 함수
+        function restartGame() {
+            currentIndex = 0;
+            score = 0;
+            resultScreenEl.style.display = 'none';
+            gameScreenEl.style.display = 'block';
+            loadCard();
+        }
+
+        // 최초 실행
+        window.onload = loadCard;
+    </script>
+</body>
+</html>
